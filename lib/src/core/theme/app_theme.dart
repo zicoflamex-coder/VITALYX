@@ -15,7 +15,7 @@ class AppTheme {
       secondary: blue,
       surface: panel,
     ),
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       color: panel.withValues(alpha: 0.88),
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
@@ -37,7 +37,7 @@ class AppTheme {
       brightness: Brightness.light,
       surface: Colors.white,
     ),
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       color: Colors.white,
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),

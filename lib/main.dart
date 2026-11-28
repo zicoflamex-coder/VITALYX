@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'src/app.dart';
-import 'src/core/config/app_config.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,10 +22,3 @@ Future<void> main() async {
 
   runApp(const ProviderScope(child: VitalyxApp()));
 }
-
-final appConfigProvider = Provider<AppConfig>((ref) {
-  return AppConfig(
-    supabaseConfigured: Supabase.instance.isInitialized,
-    backendUrl: dotenv.env['VITALYX_BACKEND_URL'] ?? '',
-  );
-});
