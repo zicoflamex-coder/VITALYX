@@ -4,34 +4,40 @@ name: Android APK Build
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches:
+      - main
+      - master
 
 permissions:
   contents: read
+
+concurrency:
+  group: vitalyx-android-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     name: Build Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
-      # 1. Checkout
-      - name: Checkout repository
+      # 1. Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      # 2. Java
+      # 2. Setup Java
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # 3. Flutter - fixed version
+      # 3. Setup Flutter
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.1'
+          channel: stable
           cache: true
 
       # 4. Generate Android project
@@ -40,39 +46,78 @@ jobs:
           flutter create \
             --platforms=android \
             --org com.zico \
-            --project-name vitalyx .
+            --project-name vitalyx \
+            .
 
-      # 5. Environment
-      - name: Create environment file
+      # 5. Create environment file
+      - name: Create local environment file
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           VITALYX_BACKEND_URL: ${{ secrets.VITALYX_BACKEND_URL }}
         run: |
-          {
-            echo "SUPABASE_URL=$SUPABASE_URL"
-            echo "SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
-            echo "VITALYX_BACKEND_URL=$VITALYX_BACKEND_URL"
-          } > .env
+          touch .env
+          printf 'SUPABASE_URL=%s\n' "$SUPABASE_URL" >> .env
+          printf 'SUPABASE_ANON_KEY=%s\n' "$SUPABASE_ANON_KEY" >> .env
+          printf 'VITALYX_BACKEND_URL=%s\n' "$VITALYX_BACKEND_URL" >> .env
 
-      # 6. Install dependencies
-      - name: Install Flutter dependencies
+      # 6. Install Flutter dependencies
+      - name: Install dependencies
         run: flutter pub get
 
       # 7. Configure Android SDK and Gradle
-      - name: Fix Android and Health Connect configuration
+      - name: Configure Android SDK and Gradle
         shell: bash
         run: |
           set -euo pipefail
 
-          sdkmanager "platforms;android-36"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
 
+          echo "Android SDK root: $SDK_ROOT"
+
+          if [ ! -d "$SDK_ROOT" ]; then
+            echo "ERROR: Android SDK directory not found"
+            exit 1
+          fi
+
+          # Locate sdkmanager
+          SDKMANAGER=""
+
+          if [ -d "$SDK_ROOT/cmdline-tools" ]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" \
+              -type f -name sdkmanager 2>/dev/null \
+              | sort -V | tail -n 1 || true)"
+          fi
+
+          if [ -z "$SDKMANAGER" ] && [ -f "$SDK_ROOT/tools/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/tools/bin/sdkmanager"
+          fi
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERROR: sdkmanager was not found"
+            find "$SDK_ROOT" -name sdkmanager -type f 2>/dev/null || true
+            exit 1
+          fi
+
+          echo "Using sdkmanager: $SDKMANAGER"
+          chmod +x "$SDKMANAGER"
+
+          # Accept Android SDK licenses
+          yes | "$SDKMANAGER" \
+            --sdk_root="$SDK_ROOT" \
+            --licenses >/dev/null || true
+
+          # Install Android API 36
+          "$SDKMANAGER" \
+            --sdk_root="$SDK_ROOT" \
+            "platforms;android-36"
+
+          # Update application Gradle configuration
           python3 - <<'PY'
           import os
           import re
           from pathlib import Path
 
-          # Locate Android app Gradle file
           kts = Path("android/app/build.gradle.kts")
           groovy = Path("android/app/build.gradle")
 
@@ -87,7 +132,7 @@ jobs:
 
           content = app_file.read_text()
 
-          # Set application compileSdk and minSdk
+          # Set compileSdk and minSdk
           if is_kts:
               content, compile_count = re.subn(
                   r'(?m)^(\s*compileSdk\s*=\s*).+$',
@@ -95,17 +140,20 @@ jobs:
                   content,
                   count=1
               )
+
               content, min_count = re.subn(
                   r'(?m)^(\s*minSdk\s*=\s*).+$',
                   r'\g<1>26',
                   content,
                   count=1
               )
+
               enabled = "isCoreLibraryDesugaringEnabled = true"
               dependency = (
                   'coreLibraryDesugaring('
                   '"com.android.tools:desugar_jdk_libs:2.1.4")'
               )
+
           else:
               content, compile_count = re.subn(
                   r'(?m)^(\s*compileSdkVersion\s+).+$',
@@ -113,12 +161,14 @@ jobs:
                   content,
                   count=1
               )
+
               content, min_count = re.subn(
                   r'(?m)^(\s*minSdkVersion\s+).+$',
                   r'\g<1>26',
                   content,
                   count=1
               )
+
               enabled = "coreLibraryDesugaringEnabled true"
               dependency = (
                   "coreLibraryDesugaring "
@@ -126,43 +176,62 @@ jobs:
               )
 
           if compile_count == 0:
-              raise SystemExit("ERROR: Could not set app compileSdk")
+              raise SystemExit("ERROR: Could not configure app compileSdk")
 
           if min_count == 0:
-              raise SystemExit("ERROR: Could not set app minSdk")
+              raise SystemExit("ERROR: Could not configure app minSdk")
 
           # Enable core library desugaring
           if enabled not in content:
-              pattern = r'(?m)^(\s*)compileOptions\s*\{'
-              match = re.search(pattern, content)
+              match = re.search(
+                  r'(?m)^(\s*)compileOptions\s*\{',
+                  content
+              )
 
               if not match:
                   raise SystemExit("ERROR: compileOptions block not found")
 
               indent = match.group(1) + "    "
-              insert = match.group(0) + "\n" + indent + enabled
-              content = content[:match.start()] + insert + content[match.end():]
+
+              content = (
+                  content[:match.end()]
+                  + "\n"
+                  + indent
+                  + enabled
+                  + content[match.end():]
+              )
 
           # Add desugaring dependency
           if dependency not in content:
-              pattern = r'(?m)^(\s*)dependencies\s*\{'
-              match = re.search(pattern, content)
+              match = re.search(
+                  r'(?m)^(\s*)dependencies\s*\{',
+                  content
+              )
 
               if match:
                   indent = match.group(1) + "    "
-                  insert = match.group(0) + "\n" + indent + dependency
+
                   content = (
-                      content[:match.start()]
-                      + insert
+                      content[:match.end()]
+                      + "\n"
+                      + indent
+                      + dependency
                       + content[match.end():]
                   )
               else:
-                  content += "\n\ndependencies {\n    " + dependency + "\n}\n"
+                  content += (
+                      "\n\ndependencies {\n    "
+                      + dependency
+                      + "\n}\n"
+                  )
 
           app_file.write_text(content)
 
-          # Fix the Health plugin itself.
-          # The previous failure showed :health compiling against API 34.
+          print("Application compileSdk: 36")
+          print("Application minSdk: 26")
+          print("Core library desugaring: enabled")
+
+          # Update Health plugin compileSdk
           pub_cache = Path(
               os.environ.get(
                   "PUB_CACHE",
@@ -171,26 +240,32 @@ jobs:
           )
 
           health_files = (
-              list(pub_cache.glob("hosted/pub.dev/health-*/android/build.gradle"))
-              + list(pub_cache.glob("hosted/pub.dev/health-*/android/build.gradle.kts"))
+              list(pub_cache.glob(
+                  "hosted/pub.dev/health-*/android/build.gradle"
+              ))
+              + list(pub_cache.glob(
+                  "hosted/pub.dev/health-*/android/build.gradle.kts"
+              ))
           )
 
           if not health_files:
               raise SystemExit(
-                  "ERROR: Health plugin Gradle file was not found"
+                  "ERROR: Health plugin Gradle file not found"
               )
+
+          updated = False
 
           for health_file in health_files:
               health_content = health_file.read_text()
 
               health_content, count_a = re.subn(
-                  r'(?m)^(\s*compileSdkVersion\s*(?:=\s*)?)\d+\b',
+                  r'(?m)^(\s*compileSdkVersion\s+).+$',
                   r'\g<1>36',
                   health_content
               )
 
               health_content, count_b = re.subn(
-                  r'(?m)^(\s*compileSdk\s*=\s*)\d+\b',
+                  r'(?m)^(\s*compileSdk\s*=\s*).+$',
                   r'\g<1>36',
                   health_content
               )
@@ -200,6 +275,7 @@ jobs:
                       r'compileSdkVersion\s+36|compileSdk\s*=\s*36',
                       health_content
                   )
+
                   if not already_36:
                       raise SystemExit(
                           "ERROR: Could not update Health plugin compileSdk: "
@@ -208,32 +284,36 @@ jobs:
 
               health_file.write_text(health_content)
               print("Updated Health plugin:", health_file)
+              updated = True
 
-          print("Android app compileSdk: 36")
-          print("Android app minSdk: 26")
-          print("Core library desugaring: enabled")
-          print("Health plugin compileSdk: 36")
+          if not updated:
+              raise SystemExit("ERROR: Health plugin was not updated")
+
+          print("Android Gradle configuration completed successfully.")
           PY
 
-      # 8. Analyze
-      - name: Analyze source code
+      # 8. Analyze Flutter code
+      - name: Analyze
         run: flutter analyze --no-fatal-infos
 
-      # 9. Tests
-      - name: Run Flutter tests
+      # 9. Run tests
+      - name: Run tests
         run: flutter test
 
-      # 10. Build APK
+      # 10. Build debug APK
       - name: Build debug APK
         run: flutter build apk --debug
 
       # 11. Verify APK
       - name: Verify APK
+        shell: bash
         run: |
+          set -euo pipefail
+
           APK="build/app/outputs/flutter-apk/app-debug.apk"
 
-          if [ ! -s "$APK" ]; then
-            echo "ERROR: APK was not generated"
+          if [ ! -f "$APK" ]; then
+            echo "ERROR: APK file was not generated"
             exit 1
           fi
 
