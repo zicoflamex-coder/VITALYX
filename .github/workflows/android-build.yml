@@ -12,35 +12,31 @@ permissions:
   contents: read
 
 concurrency:
-  group: vitalyx-android-build-${{ github.ref }}
+  group: vitalyx-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build VITALYX APK
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
     steps:
-      # 1. Checkout repository
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 2. Setup Java
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # 3. Setup Flutter
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      # 4. Generate Android project
       - name: Generate Android project
         run: |
           flutter create \
@@ -49,8 +45,7 @@ jobs:
             --project-name vitalyx \
             .
 
-      # 5. Create environment file
-      - name: Create local environment file
+      - name: Create environment file
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
@@ -61,11 +56,9 @@ jobs:
           printf 'SUPABASE_ANON_KEY=%s\n' "$SUPABASE_ANON_KEY" >> .env
           printf 'VITALYX_BACKEND_URL=%s\n' "$VITALYX_BACKEND_URL" >> .env
 
-      # 6. Install Flutter dependencies
-      - name: Install dependencies
+      - name: Install Flutter dependencies
         run: flutter pub get
 
-      # 7. Configure Android SDK and Gradle
       - name: Configure Android SDK and Gradle
         shell: bash
         run: |
@@ -73,46 +66,29 @@ jobs:
 
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
 
-          echo "Android SDK root: $SDK_ROOT"
+          echo "Android SDK: $SDK_ROOT"
 
-          if [ ! -d "$SDK_ROOT" ]; then
-            echo "ERROR: Android SDK directory not found"
-            exit 1
-          fi
-
-          # Locate sdkmanager
-          SDKMANAGER=""
-
-          if [ -d "$SDK_ROOT/cmdline-tools" ]; then
-            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" \
-              -type f -name sdkmanager 2>/dev/null \
-              | sort -V | tail -n 1 || true)"
-          fi
-
-          if [ -z "$SDKMANAGER" ] && [ -f "$SDK_ROOT/tools/bin/sdkmanager" ]; then
-            SDKMANAGER="$SDK_ROOT/tools/bin/sdkmanager"
-          fi
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" \
+            -type f -name sdkmanager 2>/dev/null \
+            | sort -V | tail -n 1 || true)"
 
           if [ -z "$SDKMANAGER" ]; then
-            echo "ERROR: sdkmanager was not found"
-            find "$SDK_ROOT" -name sdkmanager -type f 2>/dev/null || true
+            echo "ERROR: sdkmanager not found"
             exit 1
           fi
 
-          echo "Using sdkmanager: $SDKMANAGER"
-          chmod +x "$SDKMANAGER"
+          echo "Found sdkmanager: $SDKMANAGER"
 
-          # Accept Android SDK licenses
-          yes | "$SDKMANAGER" \
+          # Execute sdkmanager through Bash.
+          # Do not change permissions of the preinstalled SDK files.
+          yes | bash "$SDKMANAGER" \
             --sdk_root="$SDK_ROOT" \
-            --licenses >/dev/null || true
+            --licenses || true
 
-          # Install Android API 36
-          "$SDKMANAGER" \
+          bash "$SDKMANAGER" \
             --sdk_root="$SDK_ROOT" \
             "platforms;android-36"
 
-          # Update application Gradle configuration
           python3 - <<'PY'
           import os
           import re
@@ -128,11 +104,10 @@ jobs:
               app_file = groovy
               is_kts = False
           else:
-              raise SystemExit("ERROR: Android app Gradle file not found")
+              raise SystemExit("ERROR: Android Gradle file not found")
 
           content = app_file.read_text()
 
-          # Set compileSdk and minSdk
           if is_kts:
               content, compile_count = re.subn(
                   r'(?m)^(\s*compileSdk\s*=\s*).+$',
@@ -176,12 +151,11 @@ jobs:
               )
 
           if compile_count == 0:
-              raise SystemExit("ERROR: Could not configure app compileSdk")
+              raise SystemExit("ERROR: compileSdk setting not found")
 
           if min_count == 0:
-              raise SystemExit("ERROR: Could not configure app minSdk")
+              raise SystemExit("ERROR: minSdk setting not found")
 
-          # Enable core library desugaring
           if enabled not in content:
               match = re.search(
                   r'(?m)^(\s*)compileOptions\s*\{',
@@ -201,29 +175,24 @@ jobs:
                   + content[match.end():]
               )
 
-          # Add desugaring dependency
           if dependency not in content:
               match = re.search(
                   r'(?m)^(\s*)dependencies\s*\{',
                   content
               )
 
-              if match:
-                  indent = match.group(1) + "    "
+              if not match:
+                  raise SystemExit("ERROR: dependencies block not found")
 
-                  content = (
-                      content[:match.end()]
-                      + "\n"
-                      + indent
-                      + dependency
-                      + content[match.end():]
-                  )
-              else:
-                  content += (
-                      "\n\ndependencies {\n    "
-                      + dependency
-                      + "\n}\n"
-                  )
+              indent = match.group(1) + "    "
+
+              content = (
+                  content[:match.end()]
+                  + "\n"
+                  + indent
+                  + dependency
+                  + content[match.end():]
+              )
 
           app_file.write_text(content)
 
@@ -231,7 +200,7 @@ jobs:
           print("Application minSdk: 26")
           print("Core library desugaring: enabled")
 
-          # Update Health plugin compileSdk
+          # Update Health plugin compileSdk.
           pub_cache = Path(
               os.environ.get(
                   "PUB_CACHE",
@@ -249,11 +218,7 @@ jobs:
           )
 
           if not health_files:
-              raise SystemExit(
-                  "ERROR: Health plugin Gradle file not found"
-              )
-
-          updated = False
+              raise SystemExit("ERROR: Health plugin Gradle file not found")
 
           for health_file in health_files:
               health_content = health_file.read_text()
@@ -271,56 +236,42 @@ jobs:
               )
 
               if count_a == 0 and count_b == 0:
-                  already_36 = re.search(
+                  if not re.search(
                       r'compileSdkVersion\s+36|compileSdk\s*=\s*36',
                       health_content
-                  )
-
-                  if not already_36:
+                  ):
                       raise SystemExit(
-                          "ERROR: Could not update Health plugin compileSdk: "
+                          "ERROR: Could not update Health compileSdk: "
                           + str(health_file)
                       )
 
               health_file.write_text(health_content)
-              print("Updated Health plugin:", health_file)
-              updated = True
+              print("Health plugin updated:", health_file)
 
-          if not updated:
-              raise SystemExit("ERROR: Health plugin was not updated")
-
-          print("Android Gradle configuration completed successfully.")
+          print("Android configuration completed.")
           PY
 
-      # 8. Analyze Flutter code
       - name: Analyze
         run: flutter analyze --no-fatal-infos
 
-      # 9. Run tests
       - name: Run tests
         run: flutter test
 
-      # 10. Build debug APK
       - name: Build debug APK
         run: flutter build apk --debug
 
-      # 11. Verify APK
       - name: Verify APK
-        shell: bash
         run: |
-          set -euo pipefail
-
           APK="build/app/outputs/flutter-apk/app-debug.apk"
 
           if [ ! -f "$APK" ]; then
-            echo "ERROR: APK file was not generated"
+            echo "ERROR: APK was not generated"
             exit 1
           fi
 
           ls -lh "$APK"
-          echo "APK build completed successfully."
+          echo "VITALYX APK generated successfully."
 
-      # 12. Upload APK
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
