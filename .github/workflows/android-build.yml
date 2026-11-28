@@ -25,6 +25,36 @@ jobs:
           cache: true
       - name: Generate Android project
         run: flutter create --platforms=android --org com.zico --project-name vitalyx .
+      - name: Enable core library desugaring
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          kts = Path("android/app/build.gradle.kts")
+          groovy = Path("android/app/build.gradle")
+
+          if kts.exists():
+              p = kts
+              enabled = "isCoreLibraryDesugaringEnabled = true"
+              dependency = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+          elif groovy.exists():
+              p = groovy
+              enabled = "coreLibraryDesugaringEnabled true"
+              dependency = "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
+          else:
+              raise SystemExit("Android Gradle file not found")
+
+          s = p.read_text()
+
+          if enabled not in s:
+              s = s.replace("compileOptions {", "compileOptions {\n        " + enabled, 1)
+
+          if dependency not in s:
+              s = s.replace("dependencies {", "dependencies {\n    " + dependency, 1)
+
+          p.write_text(s)
+          print("Desugaring enabled successfully.")
+          PY
       - name: Create local environment file
         run: |
           touch .env
