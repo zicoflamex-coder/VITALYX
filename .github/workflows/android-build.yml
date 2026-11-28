@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: vitalyx-android-${{ github.ref }}
+  group: vitalyx-android-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -22,22 +22,22 @@ jobs:
     timeout-minutes: 45
 
     steps:
-      # 1. Download repository
-      - name: Checkout repository
+      # 1. Checkout repository
+      - name: Checkout
         uses: actions/checkout@v5
 
-      # 2. Configure Java
+      # 2. Setup Java
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      # 3. Configure Flutter
+      # 3. Setup Flutter
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.1'
+          channel: stable
           cache: true
 
       # 4. Generate Android platform
@@ -49,8 +49,9 @@ jobs:
             --project-name vitalyx \
             .
 
-      # 5. Enable core library desugaring
-      - name: Configure Android desugaring
+      # 5. Configure Android SDK and Desugaring
+      - name: Configure Android build
+        shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -60,87 +61,115 @@ jobs:
           groovy = Path("android/app/build.gradle")
 
           if kts.exists():
-              gradle_file = kts
-              enabled = "isCoreLibraryDesugaringEnabled = true"
-              dependency = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+              path = kts
+              is_kts = True
           elif groovy.exists():
-              gradle_file = groovy
-              enabled = "coreLibraryDesugaringEnabled true"
-              dependency = "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
+              path = groovy
+              is_kts = False
           else:
               raise SystemExit("ERROR: Android Gradle file not found")
 
-          content = gradle_file.read_text()
+          content = path.read_text()
 
-          # Enable desugaring in compileOptions
-          if enabled not in content:
-              pattern = r'compileOptions\s*\{'
+          # Set minimum Android SDK to 26
+          if is_kts:
+              pattern = r'(?m)^([ \t]*)minSdk\s*=\s*.*$'
+              replacement = r'\g<1>minSdk = 26'
+          else:
+              pattern = r'(?m)^([ \t]*)minSdkVersion\s+.*$'
+              replacement = r'\g<1>minSdkVersion 26'
 
-              if not re.search(pattern, content):
-                  raise SystemExit("ERROR: compileOptions block not found")
+          content, count = re.subn(
+              pattern,
+              replacement,
+              content,
+              count=1
+          )
 
-              content = re.sub(
-                  pattern,
-                  lambda match: match.group(0) + "\n        " + enabled,
-                  content,
-                  count=1
+          if count == 0:
+              raise SystemExit("ERROR: Could not find minSdk setting")
+
+          # Enable core library desugaring
+          if is_kts:
+              enabled = "isCoreLibraryDesugaringEnabled = true"
+              dependency = (
+                  'coreLibraryDesugaring('
+                  '"com.android.tools:desugar_jdk_libs:2.1.4")'
+              )
+          else:
+              enabled = "coreLibraryDesugaringEnabled true"
+              dependency = (
+                  "coreLibraryDesugaring "
+                  "'com.android.tools:desugar_jdk_libs:2.1.4'"
               )
 
-          # Add desugaring dependency
-          if dependency not in content:
-              pattern = r'(?m)^dependencies\s*\{'
+          if enabled not in content:
+              pattern = r'(?m)^([ \t]*)compileOptions\s*\{'
+              match = re.search(pattern, content)
 
-              if re.search(pattern, content):
-                  content = re.sub(
-                      pattern,
-                      lambda match: match.group(0) + "\n    " + dependency,
-                      content,
-                      count=1
+              if not match:
+                  raise SystemExit("ERROR: compileOptions block not found")
+
+              indent = match.group(1) + "    "
+              content = (
+                  content[:match.end()]
+                  + "\n"
+                  + indent + enabled
+                  + content[match.end():]
+              )
+
+          # Add the desugaring dependency
+          if dependency not in content:
+              pattern = r'(?m)^([ \t]*)dependencies\s*\{'
+              match = re.search(pattern, content)
+
+              if match:
+                  indent = match.group(1) + "    "
+                  content = (
+                      content[:match.end()]
+                      + "\n"
+                      + indent + dependency
+                      + content[match.end():]
                   )
               else:
                   content += (
                       "\n\ndependencies {\n"
-                      "    " + dependency + "\n"
-                      "}\n"
+                      + "    " + dependency + "\n"
+                      + "}\n"
                   )
 
-          gradle_file.write_text(content)
+          path.write_text(content)
 
-          # Verify configuration
-          final_content = gradle_file.read_text()
-
-          if enabled not in final_content:
-              raise SystemExit("ERROR: Desugaring is not enabled")
-
-          if dependency not in final_content:
-              raise SystemExit("ERROR: Desugaring dependency is missing")
-
-          print("SUCCESS: Desugaring configuration verified.")
-          print("Gradle file:", gradle_file)
-
+          print("Android Gradle configuration completed.")
+          print("Minimum SDK: 26")
+          print("Core library desugaring: enabled")
+          print("Desugaring dependency: configured")
           PY
 
       # 6. Create environment file
-      - name: Create environment file
+      - name: Create local environment file
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           VITALYX_BACKEND_URL: ${{ secrets.VITALYX_BACKEND_URL }}
         run: |
-          printf 'SUPABASE_URL=%s\n' "$SUPABASE_URL" > .env
-          printf 'SUPABASE_ANON_KEY=%s\n' "$SUPABASE_ANON_KEY" >> .env
-          printf 'VITALYX_BACKEND_URL=%s\n' "$VITALYX_BACKEND_URL" >> .env
+          touch .env
+          {
+            echo "SUPABASE_URL=$SUPABASE_URL"
+            echo "SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
+            echo "VITALYX_BACKEND_URL=$VITALYX_BACKEND_URL"
+          } > .env
 
       # 7. Install dependencies
       - name: Install dependencies
         run: flutter pub get
 
       # 8. Analyze source code
-      - name: Analyze Flutter project
+      - name: Analyze
         run: flutter analyze --no-fatal-infos
 
       # 9. Run tests
-      - name: Run Flutter tests
+      - name: Run tests
         run: flutter test
 
       # 10. Build APK
@@ -149,6 +178,7 @@ jobs:
 
       # 11. Verify APK
       - name: Verify APK
+        shell: bash
         run: |
           APK="build/app/outputs/flutter-apk/app-debug.apk"
 
@@ -161,10 +191,10 @@ jobs:
           echo "APK build completed successfully."
 
       # 12. Upload APK
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: VITALYX-Android-Debug
+          name: VITALYX-Android-Debug-APK
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14
