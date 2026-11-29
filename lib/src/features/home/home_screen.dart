@@ -43,7 +43,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(child: IndexedStack(index: index, children: pages)),
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
+              colors: Theme.of(context).brightness == Brightness.dark
+                  ? const [Color(0xFF0D1827), Color(0xFF13253A), Color(0xFF0D1827)]
+                  : const [Color(0xFFF7FBFF), Color(0xFFEDF6FF), Color(0xFFF8FBFF)],
+            ),
+          ),
+          child: SafeArea(child: IndexedStack(index: index, children: pages)),
+        ),
         bottomNavigationBar: SafeArea(
           top: false,
           child: Padding(
