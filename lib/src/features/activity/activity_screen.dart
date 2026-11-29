@@ -28,10 +28,9 @@ class ActivityScreen extends StatelessWidget {
               const SizedBox(height: 7),
               const Text('هنوز منبع قدم‌شمار متصل نشده است.', style: TextStyle(color: AppTheme.muted)),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: null,
-                icon: const Icon(Icons.sensors),
-                label: const Text('اتصال حسگر / Health Connect در مرحله بعد'),
+              const Text(
+                'اتصال حسگر و Health Connect هنوز پیاده‌سازی نشده است؛ تا آن زمان عدد ساختگی نمایش داده نمی‌شود.',
+                style: TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.5),
               ),
             ],
           ),
