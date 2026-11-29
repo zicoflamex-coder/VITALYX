@@ -66,7 +66,12 @@ jobs:
           for permission in permissions:
               line = f'    <uses-permission android:name="{permission}" />'
               if permission not in text:
-                  text = re.sub(r'(<manifest[^>]*>)', r'\\1\\n' + line, text, count=1)
+                  text = re.sub(
+                      r'(<manifest[^>]*>)',
+                      lambda match: match.group(1) + "\\n" + line,
+                      text,
+                      count=1,
+                  )
 
           queries = """    <queries>
                   <package android:name="com.google.android.apps.healthdata" />
