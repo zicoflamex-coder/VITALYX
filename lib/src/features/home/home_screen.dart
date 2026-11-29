@@ -6,6 +6,7 @@ import '../activity/activity_screen.dart';
 import '../avatar/avatar_screen.dart';
 import '../coach/coach_screen.dart';
 import '../profile/profile_screen.dart';
+import '../profile/profile_providers.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -43,7 +44,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             NavigationDestination(icon: const Icon(Icons.home_outlined), label: labels[0]),
             NavigationDestination(icon: const Icon(Icons.directions_walk), label: labels[1]),
             NavigationDestination(icon: const Icon(Icons.auto_awesome), label: labels[2]),
-            NavigationDestination(icon: const Icon(Icons.person_3_outlined), label: labels[3]),
+            NavigationDestination(icon: const Icon(Icons.face_3_outlined), label: labels[3]),
             NavigationDestination(icon: const Icon(Icons.account_circle_outlined), label: labels[4]),
           ],
         ),
@@ -52,82 +53,124 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-class _Dashboard extends StatelessWidget {
+class _Dashboard extends ConsumerWidget {
   const _Dashboard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(profileProvider);
+    final isFa = ref.watch(localeProvider).languageCode == 'fa';
+    final ink = Theme.of(context).colorScheme.onSurface;
+    final muted = Theme.of(context).textTheme.bodyMedium?.color ?? AppTheme.muted;
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('VITALYX', style: TextStyle(fontSize: 13, letterSpacing: 3, color: AppTheme.cyan, fontWeight: FontWeight.w800)),
-                  SizedBox(height: 8),
-                  Text('مسیر سلامتی تو', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800)),
-                  SizedBox(height: 4),
-                  Text('هر قدم، یک پیشرفت واقعی.', style: TextStyle(color: Colors.white60)),
+                  const Text('VITALYX', style: TextStyle(fontSize: 13, letterSpacing: 3, color: AppTheme.blue, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 8),
+                  Text(isFa ? 'مسیر سلامتی تو' : 'Your wellness journey', style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text(isFa ? 'هر قدم، یک پیشرفت واقعی.' : 'Every step is real progress.', style: TextStyle(color: muted)),
                 ],
               ),
             ),
-            CircleAvatar(
-              radius: 25,
-              backgroundColor: AppTheme.panel,
-              child: Icon(Icons.person_outline, color: AppTheme.cyan),
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: AppTheme.cyan.withValues(alpha: .14),
+                shape: BoxShape.circle,
+                border: Border.all(color: AppTheme.blue.withValues(alpha: .15)),
+              ),
+              child: const Icon(Icons.person_rounded, color: AppTheme.blue),
             ),
           ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 22),
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFF183D60), Color(0xFF12243B)]),
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: AppTheme.cyan.withValues(alpha: .25)),
+            gradient: const LinearGradient(
+              colors: [Color(0xFFE3F5FF), Color(0xFFF5FAFF)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(27),
+            border: Border.all(color: AppTheme.blue.withValues(alpha: .12)),
+            boxShadow: [
+              BoxShadow(color: AppTheme.blue.withValues(alpha: .08), blurRadius: 22, offset: const Offset(0, 10)),
+            ],
           ),
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('خلاصه امروز', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              SizedBox(height: 18),
+              Text(isFa ? 'خلاصه امروز' : 'Today at a glance', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.ink)),
+              const SizedBox(height: 18),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _Metric(icon: Icons.directions_walk, value: '—', label: 'قدم'),
-                  _Metric(icon: Icons.local_fire_department_outlined, value: '—', label: 'کالری تخمینی'),
-                  _Metric(icon: Icons.water_drop_outlined, value: '—', label: 'آب'),
+                  _Metric(icon: Icons.directions_walk, value: '—', label: isFa ? 'قدم' : 'Steps'),
+                  _Metric(icon: Icons.local_fire_department_outlined, value: '—', label: isFa ? 'کالری' : 'Calories'),
+                  _Metric(icon: Icons.water_drop_outlined, value: '—', label: isFa ? 'آب' : 'Water'),
                 ],
               ),
-              SizedBox(height: 16),
-              Text('پس از اتصال حسگرها و ثبت اطلاعات، آمار واقعی اینجا نمایش داده می‌شود.',
-                style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.6)),
+              const SizedBox(height: 15),
+              Text(
+                isFa ? 'آمار فقط پس از اتصال منبع داده یا ثبت دستی نمایش داده می‌شود.' : 'Metrics appear only after a real data source is connected or entries are logged.',
+                style: const TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.5),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 18),
-        const _SectionCard(
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(17),
+            child: Row(
+              children: [
+                const Icon(Icons.face_3_rounded, color: AppTheme.blue, size: 32),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(isFa ? 'شخصیت خمیری تو' : 'Your clay companion', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                      const SizedBox(height: 5),
+                      profile.when(
+                        loading: () => Text(isFa ? 'در حال بارگذاری پروفایل...' : 'Loading profile...', style: TextStyle(color: muted, fontSize: 12)),
+                        error: (e, s) => Text(isFa ? 'پروفایل در دسترس نیست.' : 'Profile unavailable.', style: TextStyle(color: muted, fontSize: 12)),
+                        data: (p) => Text(
+                          p.heightCm != null && p.weightKg != null
+                              ? (isFa ? 'قد و وزن ثبت شده؛ ظاهر آدمک شخصی‌سازی شده است.' : 'Height and weight saved; avatar personalized.')
+                              : (isFa ? 'قد و وزن را در پروفایل ثبت کن تا آدمک شخصی شود.' : 'Add your height and weight to personalize the avatar.'),
+                          style: TextStyle(color: muted, fontSize: 12, height: 1.4),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_left, color: AppTheme.blue),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        _InfoCard(
           icon: Icons.auto_awesome,
-          title: 'مربی هوشمند',
-          subtitle: 'برای دریافت برنامه شخصی، ابتدا ارزیابی اولیه را تکمیل کن.',
-          tag: 'آماده راه‌اندازی',
+          title: isFa ? 'مربی هوشمند' : 'AI Coach',
+          description: isFa ? 'اتصال امن Backend و ارزیابی اولیه هنوز لازم است.' : 'Secure backend and onboarding are still required.',
         ),
         const SizedBox(height: 12),
-        const _SectionCard(
-          icon: Icons.person_3_outlined,
-          title: 'همراه سه‌بعدی تو',
-          subtitle: 'شخصیتت را بساز؛ مدل سه‌بعدی و آیتم‌ها در مرحله اتصال دارایی‌ها فعال می‌شوند.',
-          tag: 'Avatar Studio',
-        ),
-        const SizedBox(height: 12),
-        const _SectionCard(
+        _InfoCard(
           icon: Icons.flag_outlined,
-          title: 'هدف روزانه',
-          subtitle: 'هدف فعالیت پس از ارزیابی ایمنی و ثبت اطلاعات پایه تعیین می‌شود.',
-          tag: 'هنوز تنظیم نشده',
+          title: isFa ? 'هدف روزانه' : 'Daily goal',
+          description: isFa ? 'هدف‌ها پس از دریافت اطلاعات و بررسی شرایط ایمنی تنظیم می‌شوند.' : 'Goals are set after profile intake and safety checks.',
         ),
       ],
     );
@@ -143,20 +186,19 @@ class _Metric extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      Icon(icon, color: AppTheme.cyan),
+      Icon(icon, color: AppTheme.blue),
       const SizedBox(height: 8),
-      Text(value, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
-      Text(label, style: const TextStyle(fontSize: 11, color: Colors.white60)),
+      Text(value, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: AppTheme.ink)),
+      Text(label, style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
     ],
   );
 }
 
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.icon, required this.title, required this.subtitle, required this.tag});
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.icon, required this.title, required this.description});
   final IconData icon;
   final String title;
-  final String subtitle;
-  final String tag;
+  final String description;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -164,18 +206,18 @@ class _SectionCard extends StatelessWidget {
       padding: const EdgeInsets.all(17),
       child: Row(
         children: [
-          Icon(icon, color: AppTheme.cyan, size: 28),
+          Icon(icon, color: AppTheme.blue, size: 28),
           const SizedBox(width: 14),
-          Expanded(child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              const SizedBox(height: 5),
-              Text(subtitle, style: const TextStyle(color: Colors.white60, height: 1.5, fontSize: 12)),
-              const SizedBox(height: 8),
-              Text(tag, style: const TextStyle(color: AppTheme.cyan, fontSize: 11)),
-            ],
-          )),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                const SizedBox(height: 5),
+                Text(description, style: const TextStyle(color: AppTheme.muted, height: 1.5, fontSize: 12)),
+              ],
+            ),
+          ),
         ],
       ),
     ),
