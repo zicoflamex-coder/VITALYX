@@ -95,7 +95,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
             const SizedBox(width: 14),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('امروز', style: TextStyle(color: AppTheme.muted)),
-              Text('$todayCount وعده ثبت‌شده'.replaceAll('$', ''), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppTheme.ink)),
+              Text('$todayCount وعده ثبت‌شده', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppTheme.ink)),
             ])),
             FilledButton(onPressed: _openAdd, child: const Text('ثبت غذا')),
           ]),
