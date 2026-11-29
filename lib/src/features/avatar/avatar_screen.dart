@@ -81,7 +81,6 @@ class AvatarScreen extends ConsumerWidget {
             title: const Text('قد و وزن شخصیت'),
             subtitle: const Text('با ویرایش اطلاعات پروفایل، تناسبات آدمک هم تغییر می‌کند.'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => DefaultTabController.maybeOf(context),
           ),
         ),
         Card(
