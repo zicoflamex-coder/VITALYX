@@ -1,25 +1,41 @@
-# Implementation status — VITALYX v1 starter
+# Implementation status — VITALYX development branch
 
-## Included and implemented in this bundle
-- Flutter application entry point and branded Material 3 themes.
-- Persian-first locale switch with English option.
-- Five-tab navigation and initial screens.
-- Supabase initialization hook and environment configuration.
-- PostgreSQL schema, account bootstrap trigger, and owner-level RLS policies.
-- AI backend client contract that refuses to expose provider keys in the APK.
-- GitHub Actions workflow for debug APK artifact generation.
-- Initial automated configuration tests.
+## Implemented and committed
+- Flutter app shell with Persian-first RTL and English locale option.
+- Light and dark themes.
+- Six main sections: dashboard, workout, nutrition, activity, coach and profile.
+- Local multi-step profile onboarding and profile editing.
+- Local water intake diary with personal goal and history.
+- Local meal diary with meal type, description and notes.
+- Basic sample workout checklist with daily completion persistence.
+- Supabase schema foundation and initial owner-level RLS policies.
+- Secure coach client contract; provider secrets are not embedded in the APK.
+- GitHub Actions workflow for analysis, tests and debug APK artifact.
+- Reusable frosted-glass surfaces and an iOS-inspired floating bottom navigation.
+- Dashboard redesigned to prioritize goals and app features rather than the mascot.
+- Initial Health Connect read integration for steps and latest weight, including Android permissions and FlutterFragmentActivity configuration in the generated Android project.
+- Full 156-screenshot feature audit and phased product roadmap in `docs/REFERENCE_AUDIT_AND_ROADMAP.md`.
 
-## Integration work still required before calling this a complete production app
-- Deploy Supabase and execute the migration.
-- Implement and deploy authenticated `/coach/chat` backend/Edge Function.
-- Add a real adaptive onboarding questionnaire and server-side safety rules.
-- Implement and device-test step sensor and Health Connect synchronization.
-- Implement persistent reminder scheduling, exact-alarm permission flow, reboot recovery.
-- Add validated food/nutrition data and estimation logic.
-- Commission or obtain licensed compatible GLB avatar assets; implement 3D renderer, rigging, morphs, clothing compatibility and animation.
-- Implement avatar progression, XP validation and achievement rules server-side.
-- Complete RLS integration tests, privacy review, accessibility and RTL/LTR QA.
-- Configure release signing and build a signed release APK.
+## Build verification
+- Last verified successful APK workflow before this feature batch: run [46272981855](https://github.com/zicoflamex-coder/VITALYX/actions/runs/46272981855).
+- New Health Connect/glass UI commits are awaiting their own complete Analyze, test and APK workflow. Do not treat this branch as verified until that run passes.
+- Health Connect must also be tested on a real supported Android device; CI can validate compilation but cannot grant device permissions or prove that a user's health provider contains data.
 
-No dummy step count, calorie target, medical recommendation, or fake 3D model is presented as functional.
+## Not yet production-ready
+- Real cloud sign-up/login, profile sync and account deletion.
+- Deployed authenticated AI coach backend and safety validation.
+- Complete exercise catalogue, search, movement instructions, user-built routines and session logging.
+- Food search/catalogue, portion database, barcode flow, macro/fiber calculation and photo-based food estimation.
+- Dated weight and body-measurement history with charts and edit/delete.
+- Health Connect active calories, sleep, heart rate and exercise-session integration.
+- Scheduled notifications, reminders, background synchronization and reboot recovery.
+- Full analytics, adherence, achievements and safety-checked progression.
+- Accessibility/RTL/LTR QA, privacy review, Play Store Health Connect declaration and signed release APK.
+
+## Product integrity rules
+- Never fabricate steps, calories, sleep, body fat, nutrition values or device readings.
+- Distinguish unavailable data from a real zero.
+- Show source and uncertainty for third-party food data.
+- Do not present BMI, body-shape illustrations or AI suggestions as diagnoses.
+- Keep all AI provider secrets on a trusted backend.
+- Core VITALYX capabilities are intended to be free; use original code and appropriately licensed datasets rather than copying proprietary assets or bypassing another app's subscription.
