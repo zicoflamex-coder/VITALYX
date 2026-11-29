@@ -23,7 +23,7 @@ class VitalyxProfile {
     final weight = weightKg ?? 65;
     // This is a visual personalization parameter, not a medical assessment.
     final relativeMass = weight / ((height / 100) * (height / 100));
-    return (.88 + ((relativeMass - 22) * .012)).clamp(.82, 1.18).toDouble();
+    return (1 + ((relativeMass - 22) * .012)).clamp(.82, 1.18).toDouble();
   }
 
   VitalyxProfile copyWith({
