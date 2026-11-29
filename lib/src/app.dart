@@ -5,7 +5,6 @@ import 'core/theme/app_theme.dart';
 import 'features/home/home_screen.dart';
 import 'features/profile/onboarding_screen.dart';
 import 'features/profile/profile_providers.dart';
-import 'features/profile/profile_repository.dart';
 
 final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.light);
 final localeProvider = StateProvider<Locale>((ref) => const Locale('fa'));
