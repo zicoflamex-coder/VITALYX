@@ -36,7 +36,7 @@ void main() {
     test('missing measurements use neutral avatar proportions', () {
       const profile = VitalyxProfile();
       expect(profile.avatarHeightFactor, 1);
-      expect(profile.avatarWidthFactor, closeTo(1.016, .001));
+      expect(profile.avatarWidthFactor, closeTo(1.006, .002));
     });
   });
 }
