@@ -30,7 +30,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   double? _number(String value) {
-    final normalized = value.trim().replaceAll(',', '.');
+    var normalized = value.trim()
+        .replaceAll('٫', '.')
+        .replaceAll('٬', '')
+        .replaceAll(',', '.');
+    const persian = '۰۱۲۳۴۵۶۷۸۹';
+    const arabic = '٠١٢٣٤٥٦٧٨٩';
+    for (var i = 0; i < 10; i++) {
+      normalized = normalized
+          .replaceAll(persian[i], '$i')
+          .replaceAll(arabic[i], '$i');
+    }
     if (normalized.isEmpty) return null;
     return double.tryParse(normalized);
   }
