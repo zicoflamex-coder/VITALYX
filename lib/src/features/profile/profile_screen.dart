@@ -65,7 +65,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     setState(() => _saving = true);
     try {
-      await ProfileRepository.save(VitalyxProfile(
+      final current = await ProfileRepository.load();
+      await ProfileRepository.save(current.copyWith(
         displayName: _name.text.trim(),
         heightCm: height,
         weightKg: weight,
