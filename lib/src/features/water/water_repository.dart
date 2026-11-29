@@ -41,7 +41,7 @@ class WaterRepository {
       throw ArgumentError.value(amountMl, 'amountMl', 'Must be between 1 and 5000 ml.');
     }
     final prefs = await SharedPreferences.getInstance();
-    final entries = await loadEntries();
+    final entries = List<WaterEntry>.of(await loadEntries());
     entries.insert(0, WaterEntry(amountMl: amountMl, consumedAt: (at ?? DateTime.now()).toLocal()));
     await prefs.setString(_entriesKey, jsonEncode(entries.take(500).map((e) => e.toJson()).toList()));
   }
