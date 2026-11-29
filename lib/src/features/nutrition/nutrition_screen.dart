@@ -109,7 +109,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
           Card(child: ListTile(
             leading: const CircleAvatar(backgroundColor: Color(0xFFE5F4FF), child: Icon(Icons.restaurant, color: AppTheme.blue)),
             title: Text(meal['food'] ?? '', style: const TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: Text('${meal['type']} · ${meal['notes'] ?? ''}'),
+            subtitle: Text((meal['type'] ?? '') + ' · ' + (meal['notes'] ?? '')),
             trailing: Text((meal['date'] ?? '').substring(11, 16)),
           )),
         const SizedBox(height: 12),
