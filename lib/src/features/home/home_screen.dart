@@ -60,7 +60,6 @@ class _Dashboard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider);
     final isFa = ref.watch(localeProvider).languageCode == 'fa';
-    final ink = Theme.of(context).colorScheme.onSurface;
     final muted = Theme.of(context).textTheme.bodyMedium?.color ?? AppTheme.muted;
 
     return ListView(
