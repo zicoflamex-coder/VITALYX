@@ -49,9 +49,9 @@ class _AvatarScreenState extends ConsumerState<AvatarScreen> {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     setState(() {
-      _bodyColor = (prefs.getInt(_bodyKey) ?? 0).clamp(0, _bodyColors.length - 1);
-      _outfitColor = (prefs.getInt(_outfitKey) ?? 0).clamp(0, _outfitColors.length - 1);
-      _eyeStyle = (prefs.getInt(_eyesKey) ?? 0).clamp(0, 2);
+      _bodyColor = (prefs.getInt(_bodyKey) ?? 0).clamp(0, _bodyColors.length - 1).toInt();
+      _outfitColor = (prefs.getInt(_outfitKey) ?? 0).clamp(0, _outfitColors.length - 1).toInt();
+      _eyeStyle = (prefs.getInt(_eyesKey) ?? 0).clamp(0, 2).toInt();
       _loading = false;
     });
   }
