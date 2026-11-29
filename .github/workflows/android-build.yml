@@ -3,10 +3,15 @@ name: Android APK Build
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+      - master
   push:
     branches:
       - main
       - master
+      - 'audit/**'
 
 permissions:
   contents: read
@@ -44,6 +49,67 @@ jobs:
             --org com.zico \
             --project-name vitalyx \
             .
+
+      - name: Configure Health Connect permissions
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          permissions = [
+              "android.permission.ACTIVITY_RECOGNITION",
+              "android.permission.health.READ_STEPS",
+              "android.permission.health.READ_WEIGHT",
+          ]
+          for permission in permissions:
+              line = f'    <uses-permission android:name="{permission}" />'
+              if permission not in text:
+                  text = re.sub(
+                      r'(<manifest[^>]*>)',
+                      lambda match: match.group(1) + "\\n" + line,
+                      text,
+                      count=1,
+                  )
+
+          queries = """    <queries>
+                  <package android:name="com.google.android.apps.healthdata" />
+                  <intent>
+                      <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+                  </intent>
+              </queries>"""
+          if "<queries>" not in text:
+              text = text.replace("<application", queries + "\\n    <application", 1)
+
+          activity_pattern = r'(<activity[^>]*android:name="[^"]*MainActivity"[^>]*>)(.*?)(</activity>)'
+          match = re.search(activity_pattern, text, re.DOTALL)
+          if not match:
+              raise SystemExit("ERROR: MainActivity manifest declaration not found")
+          body = match.group(2)
+          rationale = """            <intent-filter>
+                          <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+                      </intent-filter>"""
+          if "ACTION_SHOW_PERMISSIONS_RATIONALE" not in body:
+              body += "\\n" + rationale + "\\n"
+          text = text[:match.start()] + match.group(1) + body + match.group(3) + text[match.end():]
+          manifest.write_text(text)
+
+          kotlin = list(Path("android/app/src/main/kotlin").rglob("MainActivity.kt"))
+          if not kotlin:
+              raise SystemExit("ERROR: MainActivity.kt not found")
+          main = kotlin[0]
+          source = main.read_text()
+          source = source.replace(
+              "import io.flutter.embedding.android.FlutterActivity",
+              "import io.flutter.embedding.android.FlutterFragmentActivity",
+          )
+          source = source.replace("FlutterActivity()", "FlutterFragmentActivity()")
+          if "FlutterFragmentActivity" not in source:
+              raise SystemExit("ERROR: Could not switch MainActivity to FlutterFragmentActivity")
+          main.write_text(source)
+          print("Health Connect manifest and FlutterFragmentActivity configured.")
+          PY
 
       - name: Create environment file
         env:

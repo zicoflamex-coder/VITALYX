@@ -1,73 +1,56 @@
-# VITALYX — Android Fitness Coach
+# VITALYX — Personal Fitness & Wellness App
 
-Flutter Android starter repository with:
-- Persian-first / English-ready localization structure
-- Material 3 dark/light theme foundation
-- Supabase authentication and profile bootstrap
-- Safe AI provider abstraction (Gemini primary, Groq optional)
-- Local step counter integration boundary
-- Reminder model and notification scheduling boundary
-- Avatar customization data model and 3D asset integration boundary
-- Supabase SQL schema with Row Level Security
-- GitHub Actions Android APK build workflow
+Flutter-first Android application. Persian is the default language; English is available.
 
-## Important scope statement
+## Current implementation
 
-This is a runnable **application foundation**, not a finished medical or fitness product. It deliberately does not fabricate calorie estimates, medical advice, 3D character assets, or AI plans. Those require validated algorithms, real assets, device testing, and product safety review.
+- Light-first white / sky-blue visual system with dark and system theme options.
+- Local profile storage for display name, height, current weight and optional goal weight.
+- Clay-style 2D companion drawn with Flutter Canvas; its illustrative proportions react to profile height and weight.
+- Local water intake logging, user-defined daily goal and history.
+- Supabase schema foundation and Row Level Security migrations.
+- AI coach client contract that keeps provider secrets out of the mobile app.
+- GitHub Actions workflow for Flutter analysis, tests and debug APK artifact generation.
 
-The repository builds an Android APK through GitHub Actions after Flutter and Supabase configuration. A release APK is not included because this environment does not have the Android/Flutter toolchain or your signing credentials.
-
-## Requirements
-- Flutter stable (see https://docs.flutter.dev/get-started/install)
-- Android SDK
-- Supabase project (optional for local UI boot; required for auth/cloud data)
+This is an actively developed product foundation, not yet a complete production health application. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for the exact implemented/pending boundary.
 
 ## Run locally
-1. Install Flutter stable and Android SDK.
-2. Copy `.env.example` to `.env`.
-3. Fill `SUPABASE_URL` and `SUPABASE_ANON_KEY` if using Supabase.
-4. Run:
-   ```bash
-   flutter pub get
-   dart run build_runner build --delete-conflicting-outputs
-   flutter run
-   ```
 
-The app can start without Supabase credentials; cloud features remain unavailable and the UI reports that state.
+Requirements: Flutter stable, Android SDK and Java 17.
+
+1. Copy `.env.example` to `.env`.
+2. Add Supabase URL and anon key only if using cloud services.
+3. Run:
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
+
+The app can start without Supabase credentials. Cloud account and AI features remain unavailable until their backend is deployed.
 
 ## Supabase setup
+
 1. Create a Supabase project.
-2. Open SQL Editor.
-3. Execute `supabase/migrations/0001_initial_schema.sql`.
-4. Enable Email auth.
-5. Set app deep link scheme `vitalyx` in Supabase Auth URL configuration if using email links.
-6. Never put a Supabase service-role key or AI provider secret in the mobile app.
+2. Run migrations in order from `supabase/migrations`.
+3. Configure email authentication and redirect URLs.
+4. Add only the Supabase project URL and anon/public key to the mobile build.
+5. Never place a service-role key or AI provider secret in the APK.
 
-## AI provider security
-The mobile app must call your own backend/Edge Function. The sample `AiCoachRepository` uses a placeholder backend endpoint. Do not call Gemini/Groq directly from the APK with a private API key. Configure provider keys as server-side secrets.
+## AI coach security
 
-The free tiers and model availability can change. Confirm current quotas and data-use terms before sending any personal or health-related information. This starter sends only a minimal anonymized context contract and leaves sensitive data filtering to the backend.
+The mobile app must call a trusted backend/Edge Function. The backend must verify the Supabase JWT, derive the user identity from the token, enforce rate limits, minimize personal data sent to providers, validate model output and apply safety rules. Provider secrets belong only in server-side secrets.
 
 ## GitHub Actions
-Add repository secrets:
-- `SUPABASE_URL` (optional at build time)
-- `SUPABASE_ANON_KEY` (optional at build time)
 
-Workflow: `.github/workflows/android-build.yml`
-It uploads a debug APK as an Actions artifact. For Play Store / signed release distribution, configure Android signing secrets separately.
+The Android workflow runs for pull requests targeting main/master and pushes to those branches. It runs Flutter dependency installation, analysis, tests and a debug APK build, then uploads the APK as an Actions artifact.
 
-## Planned modules
-- `features/onboarding`: adaptive intake questionnaire
-- `features/activity`: step/activity dashboard
-- `features/coach`: AI conversation
-- `features/avatar`: customizable realistic 3D avatar
-- `features/nutrition`: food/water logs
-- `features/reminders`: local reminders and exact alarms
-- `features/profile`: profile and preferences
+## Product safety
 
-## Safety rules
-- AI outputs are proposals, never direct database mutations.
-- No automatic weight-loss prescription for minors or users with relevant risk flags.
-- No calorie target until the safety and eligibility policy is implemented and reviewed.
-- User can edit/delete their data and revoke Health Connect permissions.
-- Activity, step and calorie values are labeled with source and estimation quality.
+- No fabricated steps, calories, sleep stages or sensor readings.
+- Hydration goal is user-defined; no universal target is prescribed.
+- Clay avatar is illustrative only and is not a body scan or health assessment.
+- AI-generated plans are proposals and must pass server-side checks and user approval.
+- Health Connect access requires explicit user permission.
