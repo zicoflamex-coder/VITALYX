@@ -5,27 +5,36 @@ class ClayAvatar extends StatelessWidget {
   const ClayAvatar({
     required this.profile,
     this.size = 250,
+    this.bodyColor = const Color(0xFF398DE0),
+    this.outfitColor = const Color(0xFF173B66),
+    this.eyeStyle = 0,
     super.key,
   });
 
   final VitalyxProfile profile;
   final double size;
+  final Color bodyColor;
+  final Color outfitColor;
+  final int eyeStyle;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: size * .78,
+      width: size * .82,
       height: size,
       child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: .94, end: 1),
-        duration: const Duration(milliseconds: 850),
+        tween: Tween<double>(begin: .92, end: 1),
+        duration: const Duration(milliseconds: 700),
         curve: Curves.easeOutBack,
-        builder: (context, animation, child) => Transform.scale(
-          scale: animation,
+        builder: (context, value, child) => Transform.scale(
+          scale: value,
           child: CustomPaint(
-            painter: _ClayAvatarPainter(
+            painter: _CompanionPainter(
               heightFactor: profile.avatarHeightFactor,
               widthFactor: profile.avatarWidthFactor,
+              bodyColor: bodyColor,
+              outfitColor: outfitColor,
+              eyeStyle: eyeStyle,
             ),
           ),
         ),
@@ -34,145 +43,160 @@ class ClayAvatar extends StatelessWidget {
   }
 }
 
-class _ClayAvatarPainter extends CustomPainter {
-  const _ClayAvatarPainter({
+class _CompanionPainter extends CustomPainter {
+  const _CompanionPainter({
     required this.heightFactor,
     required this.widthFactor,
+    required this.bodyColor,
+    required this.outfitColor,
+    required this.eyeStyle,
   });
 
   final double heightFactor;
   final double widthFactor;
+  final Color bodyColor;
+  final Color outfitColor;
+  final int eyeStyle;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final u = size.height / 300;
     final cx = size.width / 2;
-    final base = size.height * .91;
-    final unit = size.height / 300;
-    final bodyWidth = 75 * widthFactor * unit;
-    final bodyHeight = 112 * heightFactor * unit;
-    final headRadius = 39 * unit;
-    final headCenter = Offset(cx, base - bodyHeight - headRadius * 1.55);
+    final ground = size.height * .91;
+    final bodyW = 88 * widthFactor * u;
+    final bodyH = 148 * heightFactor * u;
+    final headR = 43 * u;
+    final head = Offset(cx, ground - bodyH - headR * .92);
+    final bodyRect = Rect.fromCenter(
+      center: Offset(cx, ground - bodyH * .47),
+      width: bodyW,
+      height: bodyH,
+    );
 
     final shadow = Paint()
-      ..color = const Color(0xFF7AA9CC).withValues(alpha: .20)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 12 * unit);
+      ..color = const Color(0xFF477DA8).withValues(alpha: .20)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 11 * u);
     canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(cx, base + 5 * unit),
-        width: 112 * unit,
-        height: 17 * unit,
-      ),
+      Rect.fromCenter(center: Offset(cx, ground + 4 * u), width: 118 * u, height: 17 * u),
       shadow,
     );
 
-    final limbPaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [Color(0xFFFFD8C1), Color(0xFFEFAF91), Color(0xFFD98D78)],
+    final bodyGradient = Paint()
+      ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 18 * unit;
-    final legPaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [Color(0xFF5C9FDF), Color(0xFF3477C4), Color(0xFF245C9D)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 22 * unit;
+        colors: [
+          Color.lerp(bodyColor, Colors.white, .48)!,
+          bodyColor,
+          Color.lerp(bodyColor, Colors.black, .22)!,
+        ],
+        stops: const [0, .52, 1],
+      ).createShader(bodyRect);
+    final body = RRect.fromRectAndRadius(bodyRect, Radius.circular(42 * u));
+    canvas.drawRRect(body, bodyGradient);
 
-    final shoulderY = base - bodyHeight + 22 * unit;
-    final hipY = base - 35 * unit;
-    canvas.drawLine(Offset(cx - 18 * unit, hipY), Offset(cx - 22 * unit, base - 3 * unit), legPaint);
-    canvas.drawLine(Offset(cx + 18 * unit, hipY), Offset(cx + 22 * unit, base - 3 * unit), legPaint);
-    canvas.drawLine(Offset(cx - bodyWidth * .40, shoulderY), Offset(cx - bodyWidth * .83, base - 80 * unit), limbPaint);
-    canvas.drawLine(Offset(cx + bodyWidth * .40, shoulderY), Offset(cx + bodyWidth * .83, base - 80 * unit), limbPaint);
-
-    final torsoRect = Rect.fromCenter(
-      center: Offset(cx, base - bodyHeight * .47),
-      width: bodyWidth,
-      height: bodyHeight,
-    );
-    final torso = RRect.fromRectAndRadius(torsoRect, Radius.circular(35 * unit));
-    final torsoPaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [Color(0xFFFFD9C6), Color(0xFFF2B69D), Color(0xFFE39B85)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ).createShader(torsoRect)
-      ..style = PaintingStyle.fill;
-    canvas.drawRRect(torso, torsoPaint);
-    canvas.drawRRect(
-      torso,
-      Paint()
-        ..color = Colors.white.withValues(alpha: .22)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2 * unit,
-    );
-
-    final neck = Paint()..color = const Color(0xFFEFAF91);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(cx, headCenter.dy + headRadius * .72), width: 25 * unit, height: 28 * unit),
-        Radius.circular(10 * unit),
-      ),
-      neck,
-    );
-
-    final headRect = Rect.fromCircle(center: headCenter, radius: headRadius);
+    final headRect = Rect.fromCircle(center: head, radius: headR);
     final headPaint = Paint()
-      ..shader = const RadialGradient(
-        center: Alignment(-.35, -.45),
+      ..shader = RadialGradient(
+        center: const Alignment(-.38, -.48),
         radius: .95,
-        colors: [Color(0xFFFFE2D2), Color(0xFFF4BDA5), Color(0xFFDD927D)],
-        stops: [0, .58, 1],
+        colors: [
+          Color.lerp(bodyColor, Colors.white, .52)!,
+          bodyColor,
+          Color.lerp(bodyColor, Colors.black, .18)!,
+        ],
       ).createShader(headRect);
-    canvas.drawCircle(headCenter, headRadius, headPaint);
-    canvas.drawCircle(
-      headCenter,
-      headRadius,
-      Paint()
-        ..color = Colors.white.withValues(alpha: .24)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2 * unit,
+    canvas.drawCircle(head, headR, headPaint);
+
+    final highlight = Paint()
+      ..color = Colors.white.withValues(alpha: .20)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2 * u;
+    canvas.drawRRect(body, highlight);
+    canvas.drawCircle(head, headR, highlight);
+
+    // Short rounded arms and feet give the companion its own silhouette.
+    final armPaint = Paint()
+      ..color = Color.lerp(bodyColor, Colors.black, .08)!
+      ..strokeWidth = 20 * u
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      Offset(cx - bodyW * .39, ground - bodyH * .72),
+      Offset(cx - bodyW * .67, ground - bodyH * .42),
+      armPaint,
+    );
+    canvas.drawLine(
+      Offset(cx + bodyW * .39, ground - bodyH * .72),
+      Offset(cx + bodyW * .67, ground - bodyH * .42),
+      armPaint,
     );
 
-    final hair = Paint()..color = const Color(0xFF4A352F);
-    final hairPath = Path()
-      ..moveTo(headCenter.dx - headRadius * .92, headCenter.dy - headRadius * .05)
-      ..quadraticBezierTo(headCenter.dx - headRadius * .85, headCenter.dy - headRadius * 1.22, headCenter.dx - headRadius * .10, headCenter.dy - headRadius * .98)
-      ..quadraticBezierTo(headCenter.dx + headRadius * .72, headCenter.dy - headRadius * 1.20, headCenter.dx + headRadius * .94, headCenter.dy - headRadius * .18)
-      ..quadraticBezierTo(headCenter.dx + headRadius * .48, headCenter.dy - headRadius * .56, headCenter.dx, headCenter.dy - headRadius * .50)
-      ..quadraticBezierTo(headCenter.dx - headRadius * .42, headCenter.dy - headRadius * .30, headCenter.dx - headRadius * .92, headCenter.dy - headRadius * .05)
-      ..close();
-    canvas.drawPath(hairPath, hair);
+    final legPaint = Paint()
+      ..color = Color.lerp(bodyColor, Colors.black, .16)!
+      ..strokeWidth = 21 * u
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(cx - 20 * u, ground - 13 * u), Offset(cx - 23 * u, ground + 1 * u), legPaint);
+    canvas.drawLine(Offset(cx + 20 * u, ground - 13 * u), Offset(cx + 23 * u, ground + 1 * u), legPaint);
 
-    final eyePaint = Paint()..color = const Color(0xFF49342F);
-    final eyeY = headCenter.dy + 2 * unit;
-    canvas.drawCircle(Offset(headCenter.dx - 13 * unit, eyeY), 3.2 * unit, eyePaint);
-    canvas.drawCircle(Offset(headCenter.dx + 13 * unit, eyeY), 3.2 * unit, eyePaint);
+    final shoePaint = Paint()..color = outfitColor;
+    canvas.drawOval(Rect.fromCenter(center: Offset(cx - 25 * u, ground + 1 * u), width: 34 * u, height: 14 * u), shoePaint);
+    canvas.drawOval(Rect.fromCenter(center: Offset(cx + 25 * u, ground + 1 * u), width: 34 * u, height: 14 * u), shoePaint);
+
+    // A small original chest panel makes outfit color independently selectable.
+    final outfitRect = Rect.fromCenter(
+      center: Offset(cx, ground - bodyH * .43),
+      width: bodyW * .72,
+      height: bodyH * .34,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(outfitRect, Radius.circular(22 * u)),
+      Paint()..color = outfitColor.withValues(alpha: .92),
+    );
+    canvas.drawCircle(
+      Offset(cx, outfitRect.top + 13 * u),
+      4.5 * u,
+      Paint()..color = Colors.white.withValues(alpha: .9),
+    );
+
+    final eyeY = head.dy + 5 * u;
+    final eyeGap = 14 * u;
+    for (final dx in [-eyeGap, eyeGap]) {
+      final eyeCenter = Offset(cx + dx, eyeY);
+      canvas.drawCircle(eyeCenter, 10.5 * u, Paint()..color = Colors.white);
+      canvas.drawCircle(
+        eyeCenter.translate(1.2 * u, .8 * u),
+        (eyeStyle == 1 ? 3.2 : 5.2) * u,
+        Paint()..color = const Color(0xFF17324D),
+      );
+      canvas.drawCircle(
+        eyeCenter.translate(-1.8 * u, -2.2 * u),
+        2.1 * u,
+        Paint()..color = Colors.white,
+      );
+    }
+
     final smile = Path()
-      ..moveTo(headCenter.dx - 9 * unit, headCenter.dy + 16 * unit)
-      ..quadraticBezierTo(headCenter.dx, headCenter.dy + 25 * unit, headCenter.dx + 9 * unit, headCenter.dy + 16 * unit);
+      ..moveTo(cx - 8 * u, head.dy + 23 * u)
+      ..quadraticBezierTo(cx, head.dy + (eyeStyle == 2 ? 29 : 31) * u, cx + 8 * u, head.dy + 23 * u);
     canvas.drawPath(
       smile,
       Paint()
-        ..color = const Color(0xFF9B514B)
+        ..color = const Color(0xFF17324D).withValues(alpha: .8)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2 * unit
+        ..strokeWidth = 2.4 * u
         ..strokeCap = StrokeCap.round,
     );
 
-    final shoePaint = Paint()..color = const Color(0xFF315C8B);
-    canvas.drawOval(Rect.fromCenter(center: Offset(cx - 24 * unit, base + 1 * unit), width: 34 * unit, height: 15 * unit), shoePaint);
-    canvas.drawOval(Rect.fromCenter(center: Offset(cx + 24 * unit, base + 1 * unit), width: 34 * unit, height: 15 * unit), shoePaint);
+    final cheek = Paint()..color = const Color(0xFFFFA7A7).withValues(alpha: .38);
+    canvas.drawCircle(Offset(cx - 27 * u, head.dy + 19 * u), 5 * u, cheek);
+    canvas.drawCircle(Offset(cx + 27 * u, head.dy + 19 * u), 5 * u, cheek);
   }
 
   @override
-  bool shouldRepaint(covariant _ClayAvatarPainter oldDelegate) =>
+  bool shouldRepaint(covariant _CompanionPainter oldDelegate) =>
       oldDelegate.heightFactor != heightFactor ||
-      oldDelegate.widthFactor != widthFactor;
+      oldDelegate.widthFactor != widthFactor ||
+      oldDelegate.bodyColor != bodyColor ||
+      oldDelegate.outfitColor != outfitColor ||
+      oldDelegate.eyeStyle != eyeStyle;
 }
