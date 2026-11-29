@@ -80,7 +80,7 @@ class HealthConnectRepository {
         final latest = points.first;
         final numeric = latest.value;
         if (numeric is NumericHealthValue) {
-          weight = numeric.numericValue;
+          weight = numeric.numericValue.toDouble();
           measuredAt = latest.dateTo;
           source = latest.sourceName;
         }
