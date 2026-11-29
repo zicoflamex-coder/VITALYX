@@ -99,7 +99,7 @@ class _WaterScreenState extends State<WaterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final progress = _goal == null ? null : (_todayTotal / _goal!).clamp(0.0, 1.0);
+    final progress = _goal == null ? null : (_todayTotal / _goal!).clamp(0.0, 1.0).toDouble();
     return Scaffold(
       appBar: AppBar(title: const Text('آب‌رسانی')),
       body: _loading
